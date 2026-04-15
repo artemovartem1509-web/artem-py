@@ -1,0 +1,92 @@
+import os
+import tkinter as tk
+from tkinter import messagebox, filedialog
+
+class NoteApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Notes App")
+        self.notes_dir = "notes"  # папка для хранения заметок
+        os.makedirs(self.notes_dir, exist_ok=True)
+
+        # Текстовая область
+        self.text_area = tk.Text(root, wrap="word", width=60, height=20)
+        self.text_area.pack(padx=10, pady=10)
+
+        # Кнопки
+        btn_frame = tk.Frame(root)
+        btn_frame.pack()
+
+        self.btn_import = tk.Button(btn_frame, text="Импортировать MD", command=self.import_md)
+        self.btn_import.pack(side=tk.LEFT, padx=5)
+
+        self.btn_export = tk.Button(btn_frame, text="Экспортировать MD", command=self.export_md)
+        self.btn_export.pack(side=tk.LEFT, padx=5)
+
+        self.btn_delete = tk.Button(btn_frame, text="Удалить заметку", command=self.delete_note)
+        self.btn_delete.pack(side=tk.LEFT, padx=5)
+
+        self.notes_listbox = tk.Listbox(root, width=50)
+        self.notes_listbox.pack(padx=10, pady=10)
+
+        self.update_list()
+
+    def update_list(self):
+        self.notes_listbox.delete(0, tk.END)
+        for filename in os.listdir(self.notes_dir):
+            if filename.endswith('.md'):
+                self.notes_listbox.insert(tk.END, filename)
+
+    def delete_note(self):
+        selected = self.notes_listbox.curselection()
+        if selected:
+            filename = self.notes_listbox.get(selected)
+            path = os.path.join(self.notes_dir, filename)
+            try:
+                os.remove(path)
+                self.update_list()
+                messagebox.showinfo("Успех", "Заметка удалена")
+            except Exception as e:
+                messagebox.showerror("Ошибка", f"Не удалось удалить файл: {e}")
+        else:
+            messagebox.showwarning("Внимание", "Выберите заметку для удаления")
+
+    def import_md(self):
+        path = filedialog.askopenfilename(filetypes=[("Markdown", "*.md")])
+        if path:
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    self.text_area.delete("1.0", tk.END)
+                    self.text_area.insert("1.0", f.read())
+                messagebox.showinfo("Успех", "Файл импортирован")
+            except Exception as e:
+                messagebox.showerror("Ошибка", f"Ошибка импорта: {e}")
+
+    def export_md(self):
+        content = self.text_area.get("1.0", tk.END).strip()
+        if not content:
+            messagebox.showwarning("Предупреждение", "Нет данных для экспорта")
+            return
+
+        title = content.split('\n')[0].strip()
+        safe_title = "".join(c for c in title if c.isalnum() or c in (' ', '-', '_')).strip()
+        if not safe_title:
+            safe_title = "exported_note"
+
+        path = filedialog.asksaveasfilename(
+            defaultextension=".md",
+            filetypes=[("Markdown", "*.md")],
+            initialfile=f"{safe_title}.md"
+        )
+        if path:
+            try:
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(content)
+                messagebox.showinfo("Успех", "Файл экспортирован")
+            except Exception as e:
+                messagebox.showerror("Ошибка", f"Ошибка экспорта: {e}")
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = NoteApp(root)
+    root.mainloop()
